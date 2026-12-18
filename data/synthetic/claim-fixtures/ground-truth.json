@@ -1,0 +1,8 @@
+{
+  "fictional": true,
+  "documents": {
+    "deluxe-hospital-bill.txt": {"final_net_bill_paise": 17000000, "gross_bill_paise": 17000000, "line_items": [4000000, 12000000, 1000000]},
+    "deluxe-settlement-52000.txt": {"approved_amount_paise": 5200000, "paid_amount_paise": 5200000, "additional_deduction_paise": 2000000},
+    "deluxe-settlement-72000.txt": {"approved_amount_paise": 7200000, "paid_amount_paise": 7200000}
+  }
+}

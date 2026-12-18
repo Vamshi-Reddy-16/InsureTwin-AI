@@ -1,0 +1,17 @@
+INSURETWIN AI — FICTIONAL HOSPITAL BILL
+Synthetic document for local development only. Not a real patient record.
+Hospital: InsureTwin Synthetic Medical Centre
+Bill reference: SYN-BILL-DELUXE-001
+Admission date: 2026-04-10    Discharge date: 2026-04-15
+Room category: Deluxe Room    Daily room tariff: INR 8,000    Chargeable days: 5
+
+ITEMIZED CHARGES
+Room charges                         1 x INR 40,000       INR 40,000
+Treatment charges                    1 x INR 1,20,000    INR 1,20,000
+Non-covered consumables              1 x INR 10,000       INR 10,000
+
+Gross bill: INR 1,70,000
+Discounts: INR 0
+Taxes: INR 0
+FINAL NET PAYABLE: INR 1,70,000
+Currency: INR

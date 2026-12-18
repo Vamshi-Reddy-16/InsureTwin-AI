@@ -1,0 +1,11 @@
+{
+  "fictional": true,
+  "engine_version": "phase5-claim-audit-v1",
+  "cases": [
+    {"id":"case-a-reconciled","title":"Deluxe room · fully reconciled","hospital_bill_paise":17000000,"expected_insurer_paise":7200000,"approved_insurer_paise":7200000,"paid_insurer_paise":7200000,"expected_difference_paise":0},
+    {"id":"case-b-unexplained","title":"Deluxe room · additional deduction","hospital_bill_paise":17000000,"expected_insurer_paise":7200000,"approved_insurer_paise":5200000,"paid_insurer_paise":5200000,"expected_difference_paise":2000000},
+    {"id":"case-c-standard","title":"Standard room · fully reconciled","hospital_bill_paise":15000000,"expected_insurer_paise":12600000,"approved_insurer_paise":12600000,"paid_insurer_paise":12600000,"expected_difference_paise":0},
+    {"id":"case-d-pending","title":"Deluxe room · payment pending","hospital_bill_paise":17000000,"expected_insurer_paise":7200000,"approved_insurer_paise":7200000,"paid_insurer_paise":4000000,"expected_difference_paise":0,"pending_paise":3200000}
+  ],
+  "limitations": ["Synthetic cases are not evidence of real-world extraction or insurer behavior.", "Deductibles, sub-limits and coverage exhaustion require a policy profile that explicitly supports them."]
+}

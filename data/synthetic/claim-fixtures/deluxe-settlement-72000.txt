@@ -1,0 +1,11 @@
+INSURETWIN AI — FICTIONAL INSURANCE SETTLEMENT LETTER
+Synthetic document for local development only. Not a real claim decision.
+Claim reference: SYN-CLM-DELUXE-001
+Claimed amount: INR 1,70,000
+Insurer-approved amount: INR 72,000
+Amount paid: INR 72,000
+Payment status: PAID
+Room-rent deduction: INR 20,000 — Policy clause P-03
+Proportionate treatment deduction: INR 60,000 — Policy clause P-04
+Excluded consumables: INR 10,000 — Policy clause P-06
+Co-payment: INR 8,000 — Policy clause P-05

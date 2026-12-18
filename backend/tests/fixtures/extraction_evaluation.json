@@ -1,0 +1,7 @@
+[
+  {"name":"standard-policy","expected":{"sum_insured_paise":50000000,"required_rules":["ROOM_RENT_LIMIT","COPAYMENT"],"unsupported":[]}},
+  {"name":"no-room-restriction","expected":{"sum_insured_paise":75000000,"required_rules":[],"unsupported":["room rent"]}},
+  {"name":"category-proportionate","expected":{"sum_insured_paise":100000000,"required_rules":["PROPORTIONATE_DEDUCTION"],"categories":["treatment","doctor_fees"]}},
+  {"name":"deductible-and-sublimit","expected":{"sum_insured_paise":25000000,"required_rules":["DEDUCTIBLE","TREATMENT_SUBLIMIT"]}},
+  {"name":"ambiguous-policy","expected":{"sum_insured_paise":null,"required_rules":[],"unsupported":["ambiguous"]}}
+]

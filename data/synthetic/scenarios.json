@@ -1,0 +1,8 @@
+{
+  "scenarios": [
+    {"id":"deluxe-room","name":"Deluxe Room","daily_room_rent_paise":800000,"hospitalization_days":5,"actual_room_charges_paise":4000000,"treatment_charges_paise":12000000,"non_covered_consumables_paise":1000000,"total_hospital_bill_paise":17000000,"eligibility_ratio_bps":5000,"eligible_room_charges_paise":2000000,"eligible_treatment_charges_paise":6000000,"room_rent_deduction_paise":2000000,"proportionate_treatment_deduction_paise":6000000,"copayment_paise":800000,"insurer_contribution_paise":7200000,"patient_expense_paise":9800000},
+    {"id":"eligible-standard-room","name":"Eligible Standard Room","daily_room_rent_paise":400000,"hospitalization_days":5,"actual_room_charges_paise":2000000,"treatment_charges_paise":12000000,"non_covered_consumables_paise":1000000,"total_hospital_bill_paise":15000000,"eligibility_ratio_bps":10000,"eligible_room_charges_paise":2000000,"eligible_treatment_charges_paise":12000000,"room_rent_deduction_paise":0,"proportionate_treatment_deduction_paise":0,"copayment_paise":1400000,"insurer_contribution_paise":12600000,"patient_expense_paise":2400000}
+  ],
+  "illustrative_patient_expense_difference_paise": 7400000
+}
+

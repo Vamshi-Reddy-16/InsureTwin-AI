@@ -1,0 +1,23 @@
+{
+  "id": "insuretwin-demo-policy",
+  "name": "InsureTwin Demonstration Health Policy",
+  "status": "synthetic-demonstration",
+  "sum_insured_paise": 50000000,
+  "remaining_coverage_paise": 50000000,
+  "eligible_daily_room_rent_paise": 400000,
+  "copayment_percent": 10,
+  "hospitalization_days": 5,
+  "treatment_charges_paise": 12000000,
+  "non_covered_consumables_paise": 1000000,
+  "clauses": [
+    {"id":"P-01","title":"Total sum insured","value":"₹5,00,000","page":1,"source":"The total sum insured available under this demonstration policy is ₹5,00,000."},
+    {"id":"P-02","title":"Remaining available coverage","value":"₹5,00,000","page":1,"source":"The remaining available coverage for this illustration is ₹5,00,000."},
+    {"id":"P-03","title":"Daily eligible room-rent limit","value":"₹4,000 per day","page":1,"source":"Eligible room rent is limited to ₹4,000 per day."},
+    {"id":"P-04","title":"Proportionate deduction conditions","value":"Eligible ratio applies","page":2,"source":"For this fictional policy, when the selected room exceeds the eligible daily limit, the eligible ratio is the lesser of 1 or eligible daily room rent divided by actual daily room rent. The ratio applies to specified treatment charges."},
+    {"id":"P-05","title":"Co-payment","value":"10% after eligible expenses","page":2,"source":"A 10% co-payment applies after eligible expenses are calculated."},
+    {"id":"P-06","title":"Non-covered consumables","value":"Excluded","page":2,"source":"Specified non-covered consumables are not included in eligible expenses."},
+    {"id":"P-07","title":"Treatment expense eligibility","value":"Subject to eligible ratio","page":2,"source":"Specified treatment expenses are eligible subject to the proportionate deduction condition."},
+    {"id":"P-08","title":"Applicable coverage ceiling","value":"Remaining coverage","page":2,"source":"Eligible insurer contribution cannot exceed remaining available coverage."}
+  ]
+}
+

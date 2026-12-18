@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+__pycache__/
+*.py[cod]
+*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
+.pytest_cache/
+.env
+.DS_Store
+.runtime/
+*.sqlite3
+backend/.env
+

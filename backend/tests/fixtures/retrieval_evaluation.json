@@ -1,0 +1,7 @@
+[
+  {"question":"What is the total sum insured?","clause_id":"P-01"},
+  {"question":"What is the daily eligible room rent limit?","clause_id":"P-03"},
+  {"question":"Which expenses are excluded?","clause_id":"P-06"},
+  {"question":"What percentage co-payment applies?","clause_id":"P-05"},
+  {"question":"Which clause describes proportionate deduction?","clause_id":"P-04"}
+]
