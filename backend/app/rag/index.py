@@ -47,8 +47,12 @@ class LocalPolicyIndex:
                 PRIMARY KEY (content_hash, embedding_model)
             );
             """)
+            try:
+                db.execute("ALTER TABLE rag_chunks ADD COLUMN owner_user_id TEXT")
+            except Exception:
+                pass
 
-    def _stored(self, version_id: str) -> list[dict[str, Any]]:
+    def _stored(self, version_id: str, owner_user_id: str | None = None) -> list[dict[str, Any]]:
         with store._connect() as db:
             rows = db.execute("SELECT * FROM rag_chunks WHERE policy_version_id = ?", (version_id,)).fetchall()
         active = []
@@ -57,17 +61,19 @@ class LocalPolicyIndex:
                 document = store.get_document(row["document_id"])
                 if not document or document[0].status == "deleted" or not document[1].exists():
                     continue
-            active.append(dict(row))
+            value=dict(row)
+            if owner_user_id is not None and value.get("owner_user_id") not in {None, owner_user_id}: continue
+            active.append(value)
         return active
 
-    def index(self, version_id: str, use_embeddings: bool = True) -> dict[str, Any]:
+    def index(self, version_id: str, use_embeddings: bool = True, owner_user_id: str | None = None) -> dict[str, Any]:
         chunks = demo_chunks() if version_id == "demo" else chunks_for_policy_version(version_id)
         provider = EmbeddingProvider() if use_embeddings else None
         live = bool(provider and provider.configured)
         embedding_model = None
         dimensions = None
         with store._connect() as db:
-            db.execute("DELETE FROM rag_chunks WHERE policy_version_id = ?", (version_id,))
+            db.execute("DELETE FROM rag_chunks WHERE policy_version_id = ? AND (owner_user_id IS ? OR owner_user_id = ?)", (version_id, owner_user_id, owner_user_id))
             for chunk in chunks:
                 vector = None
                 if provider and live:
@@ -85,7 +91,7 @@ class LocalPolicyIndex:
                             db.execute("INSERT OR REPLACE INTO rag_embedding_cache VALUES (?, ?, ?, ?, ?)", (chunk.content_hash, embedded.model, embedded.dimensions, json.dumps(vector), datetime.now(timezone.utc).isoformat()))
                         except Exception:
                             live = False
-                db.execute("INSERT OR REPLACE INTO rag_chunks VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (chunk.chunk_id, chunk.policy_id, chunk.policy_version_id, chunk.document_id, chunk.document_name, chunk.clause_id, chunk.page_number, chunk.section_heading, chunk.content, chunk.source_type, chunk.verification_status, chunk.content_hash, embedding_model, dimensions, json.dumps(vector) if vector else None, datetime.now(timezone.utc).isoformat()))
+                db.execute("INSERT OR REPLACE INTO rag_chunks VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (chunk.chunk_id, chunk.policy_id, chunk.policy_version_id, chunk.document_id, chunk.document_name, chunk.clause_id, chunk.page_number, chunk.section_heading, chunk.content, chunk.source_type, chunk.verification_status, chunk.content_hash, embedding_model, dimensions, json.dumps(vector) if vector else None, datetime.now(timezone.utc).isoformat(), owner_user_id))
         return {"policy_version_id": version_id, "chunk_count": len(chunks), "embedding_model": embedding_model, "dimensions": dimensions, "provider_status": "live" if live and embedding_model else "lexical_only", "indexed_at": datetime.now(timezone.utc).isoformat()}
 
     @staticmethod
@@ -101,13 +107,15 @@ class LocalPolicyIndex:
         norm_right = math.sqrt(sum(b * b for b in right))
         return dot / (norm_left * norm_right) if norm_left and norm_right else 0.0
 
-    def search(self, query: str, *, version_id: str = "demo", policy_id: str | None = None, limit: int = 5) -> dict[str, Any]:
+    def search(self, query: str, *, version_id: str = "demo", policy_id: str | None = None, limit: int = 5, owner_user_id: str | None = None) -> dict[str, Any]:
         if limit < 1 or limit > 10:
             raise ValueError("Retrieval limit must be between 1 and 10.")
-        rows = self._stored(version_id)
+        rows = self._stored(version_id, owner_user_id)
         if not rows:
-            self.index(version_id, use_embeddings=False)
-            rows = self._stored(version_id)
+            if owner_user_id is not None and version_id != "demo":
+                return {"provider_status":"lexical_only","results":[]}
+            self.index(version_id, use_embeddings=False, owner_user_id=owner_user_id)
+            rows = self._stored(version_id, owner_user_id)
         if policy_id:
             rows = [row for row in rows if row["policy_id"] == policy_id]
         query_tokens = self._tokens(query)

@@ -28,3 +28,12 @@ def test_password_change_and_preferences():
     response=client.post('/api/v1/auth/change-password',headers={'X-CSRF-Token':csrf},json={'current_password':'Correct Horse Battery 12','new_password':'A Different Secure 12'})
     assert response.status_code==200
     assert client.post('/api/v1/auth/login',json={'email':'settings user@example.com','password':'A Different Secure 12'}).status_code in {401,422}
+
+def test_cross_user_conversation_isolation():
+    alice=TestClient(app); account(alice,'Conversation Alice')
+    created=alice.post('/api/v1/ai/conversations',json={'title':'Private chat','context':{'language':'en'}})
+    assert created.status_code==200
+    conversation_id=created.json()['conversation_id']
+    bob=TestClient(app); account(bob,'Conversation Bob')
+    assert bob.get(f'/api/v1/ai/conversations/{conversation_id}').status_code==403
+    assert alice.get(f'/api/v1/ai/conversations/{conversation_id}').status_code==200

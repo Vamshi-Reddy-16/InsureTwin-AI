@@ -1,25 +1,28 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 
 from app.models.policy import ValidationIssue
 from app.schemas.policy_review import DraftPatch, PolicyDraft
 from app.services.document_store import store
 from app.services.policy_intelligence_service import validate_draft
 from app.services.policy_intelligence_service import map_supported_policy
+from app.auth.ownership import assign, require_owned, session_for, claim_owner
 
 router = APIRouter(tags=["policy-intelligence"])
 
 
-@router.get("/v1/policies/drafts/{draft_id}", response_model=PolicyDraft)
-def get_draft(draft_id: str):
+def _draft_or_404(draft_id: str, request: Request):
     draft = store.get_draft(draft_id)
     if not draft: raise HTTPException(status_code=404, detail={"code": "DRAFT_NOT_FOUND", "message": "Policy draft not found."})
+    require_owned(request,"draft",draft_id)
     return draft
+
+@router.get("/v1/policies/drafts/{draft_id}", response_model=PolicyDraft)
+def get_draft(draft_id: str, request: Request): return _draft_or_404(draft_id,request)
 
 
 @router.patch("/v1/policies/drafts/{draft_id}", response_model=PolicyDraft)
-def patch_draft(draft_id: str, patch: DraftPatch):
-    draft = store.get_draft(draft_id)
-    if not draft: raise HTTPException(status_code=404, detail={"code": "DRAFT_NOT_FOUND", "message": "Policy draft not found."})
+def patch_draft(draft_id: str, patch: DraftPatch, request: Request):
+    draft = _draft_or_404(draft_id,request)
     if patch.extraction is not None:
         before = draft.extraction
         draft.extraction = patch.extraction
@@ -46,9 +49,8 @@ def patch_draft(draft_id: str, patch: DraftPatch):
 
 
 @router.post("/v1/policies/drafts/{draft_id}/validate", response_model=PolicyDraft)
-def validate_draft_endpoint(draft_id: str):
-    draft = store.get_draft(draft_id)
-    if not draft: raise HTTPException(status_code=404, detail={"code": "DRAFT_NOT_FOUND", "message": "Policy draft not found."})
+def validate_draft_endpoint(draft_id: str, request: Request):
+    draft = _draft_or_404(draft_id,request)
     validation, critical = validate_draft(draft)
     if validation:
         if critical: validation.errors.extend([ValidationIssue(field_path="extraction", code="CRITICAL_FIELD_REVIEW", message=message, severity="error") for message in critical])
@@ -61,9 +63,8 @@ def validate_draft_endpoint(draft_id: str):
 
 
 @router.post("/v1/policies/drafts/{draft_id}/approve", response_model=PolicyDraft)
-def approve_draft(draft_id: str):
-    draft = store.get_draft(draft_id)
-    if not draft: raise HTTPException(status_code=404, detail={"code": "DRAFT_NOT_FOUND", "message": "Policy draft not found."})
+def approve_draft(draft_id: str, request: Request):
+    draft = _draft_or_404(draft_id,request)
     validation, critical = validate_draft(draft)
     if not validation or validation.status == "invalid" or critical:
         raise HTTPException(status_code=422, detail={"code": "POLICY_NOT_READY", "message": "Resolve validation errors and critical review fields before approval.", "critical": critical, "validation": validation.model_dump() if validation else None})
@@ -71,13 +72,17 @@ def approve_draft(draft_id: str):
     draft.status = "approved"
     draft.change_history.append({"version": draft.version, "summary": "Policy approved by human reviewer", "source": "human_review"})
     store.save_draft(draft)
-    store.create_policy_version(draft)
+    version=store.create_policy_version(draft)
+    if (session:=session_for(request)):
+        assign("policy_version",version.version_id,session["user_id"]); assign("draft",draft_id,session["user_id"])
     return draft
 
 
 @router.get("/v1/policies/{policy_id}/versions")
-def policy_versions(policy_id: str):
-    return {"policy_id": policy_id, "versions": [version.model_dump(mode="json") for version in store.list_policy_versions(policy_id)]}
+def policy_versions(policy_id: str, request: Request):
+    versions=store.list_policy_versions(policy_id)
+    versions=[v for v in versions if not claim_owner("policy_version",v.version_id) or (session_for(request) and claim_owner("policy_version",v.version_id)==session_for(request)["user_id"])]
+    return {"policy_id": policy_id, "versions": [version.model_dump(mode="json") for version in versions]}
 
 
 @router.get("/v1/policies/approved")
@@ -92,7 +97,8 @@ def approved_policies():
 
 
 @router.get("/v1/policies/versions/{version_id}")
-def approved_policy_version(version_id: str):
+def approved_policy_version(version_id: str, request: Request):
+    require_owned(request,"policy_version",version_id)
     version = store.get_policy_version(version_id)
     if not version:
         raise HTTPException(status_code=404, detail={"code": "POLICY_VERSION_NOT_FOUND", "message": "Approved policy version not found."})

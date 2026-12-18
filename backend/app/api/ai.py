@@ -3,19 +3,21 @@ from __future__ import annotations
 import json
 from typing import AsyncIterator
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from app.agents.runtime import runtime
 from app.rag.index import index
 from app.repositories.conversation_store import conversation_store
 from app.schemas.agent import ConversationCreate, ConversationMessageRequest, CopilotContext, IndexRequest
+from app.auth.ownership import assign, require_owned, session_for, claim_owner
 
 
 router = APIRouter(prefix="/v1/ai", tags=["ai-copilot"])
 
 
-def _conversation_or_404(conversation_id: str):
+def _conversation_or_404(conversation_id: str, request: Request | None = None):
+    if request is not None: require_owned(request,"conversation",conversation_id)
     conversation = conversation_store.get(conversation_id)
     if not conversation:
         raise HTTPException(status_code=404, detail={"code": "CONVERSATION_NOT_FOUND", "message": "Conversation not found."})
@@ -23,30 +25,35 @@ def _conversation_or_404(conversation_id: str):
 
 
 @router.post("/conversations")
-def create_conversation(request: ConversationCreate):
-    return conversation_store.create(request.title, request.context.model_dump(mode="json"))
+def create_conversation(request: ConversationCreate, http_request: Request):
+    conversation=conversation_store.create(request.title, request.context.model_dump(mode="json"))
+    if (session:=session_for(http_request)): assign("conversation",conversation["conversation_id"],session["user_id"])
+    return conversation
 
 
 @router.get("/conversations")
-def list_conversations():
-    return {"conversations": conversation_store.list()}
+def list_conversations(request: Request):
+    session=session_for(request); rows=conversation_store.list()
+    if session: rows=[row for row in rows if not claim_owner("conversation",row["conversation_id"]) or claim_owner("conversation",row["conversation_id"])==session["user_id"]]
+    return {"conversations": rows}
 
 
 @router.get("/conversations/{conversation_id}")
-def get_conversation(conversation_id: str):
-    conversation = _conversation_or_404(conversation_id)
+def get_conversation(conversation_id: str, request: Request):
+    conversation = _conversation_or_404(conversation_id,request)
     return {**conversation, "messages": conversation_store.messages(conversation_id)}
 
 
 @router.delete("/conversations/{conversation_id}", status_code=204)
-def delete_conversation(conversation_id: str):
+def delete_conversation(conversation_id: str, request: Request):
+    _conversation_or_404(conversation_id,request)
     if not conversation_store.delete(conversation_id):
         raise HTTPException(status_code=404, detail={"code": "CONVERSATION_NOT_FOUND", "message": "Conversation not found."})
 
 
 @router.post("/conversations/{conversation_id}/messages")
-async def send_message(conversation_id: str, request: ConversationMessageRequest):
-    _conversation_or_404(conversation_id)
+async def send_message(conversation_id: str, request: ConversationMessageRequest, http_request: Request):
+    _conversation_or_404(conversation_id,http_request)
     try:
         return await runtime.answer(conversation_id, request)
     except ValueError as exc:
@@ -56,8 +63,8 @@ async def send_message(conversation_id: str, request: ConversationMessageRequest
 
 
 @router.post("/conversations/{conversation_id}/stream")
-async def stream_message(conversation_id: str, request: ConversationMessageRequest):
-    _conversation_or_404(conversation_id)
+async def stream_message(conversation_id: str, request: ConversationMessageRequest, http_request: Request):
+    _conversation_or_404(conversation_id,http_request)
 
     async def events() -> AsyncIterator[str]:
         yield f"event: request_received\ndata: {json.dumps({'conversation_id': conversation_id})}\n\n"
@@ -74,11 +81,13 @@ async def stream_message(conversation_id: str, request: ConversationMessageReque
 
 
 @router.post("/index/policies/{policy_version_id}")
-def index_policy(policy_version_id: str, request: IndexRequest):
+def index_policy(policy_version_id: str, request: IndexRequest, http_request: Request):
     if policy_version_id != "demo" and not __import__("app.services.document_store", fromlist=["store"]).store.get_policy_version(policy_version_id):
         raise HTTPException(status_code=404, detail={"code": "POLICY_VERSION_NOT_FOUND", "message": "Only approved policy versions can be indexed."})
+    session=session_for(http_request)
+    if policy_version_id != "demo": require_owned(http_request,"policy_version",policy_version_id)
     try:
-        return index.index(policy_version_id, use_embeddings=request.use_embeddings)
+        return index.index(policy_version_id, use_embeddings=request.use_embeddings, owner_user_id=session["user_id"] if session and policy_version_id != "demo" else None)
     except Exception as exc:
         raise HTTPException(status_code=422, detail={"code": "INDEX_FAILED", "message": "The policy could not be indexed safely."}) from exc
 

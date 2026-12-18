@@ -74,6 +74,11 @@ def run_extraction(store: DocumentStore, extraction_id: str, document_id: str, m
             extraction = verify_evidence(provider_instance.extract(path, page_text), page_text)
             provider, model = "gemini", provider_instance.model_name
         draft = store.create_draft(document_id=document_id, provider=provider, extraction=extraction, executable_policy=map_supported_policy(extraction))
+        # Carry authenticated document ownership into the reviewable draft. The
+        # lookup is server-side; document contents cannot supply an owner.
+        from app.auth.ownership import claim_owner, assign
+        if (owner := claim_owner("document", document_id)):
+            assign("draft", draft.draft_id, owner)
         store.update_extraction(extraction_id, status="succeeded", provider=provider, model=model, draft_id=draft.draft_id, payload=extraction.model_dump_json())
     except ExtractionProviderError as exc:
         store.update_extraction(extraction_id, status="failed", error_code=exc.code, error_message=str(exc))
