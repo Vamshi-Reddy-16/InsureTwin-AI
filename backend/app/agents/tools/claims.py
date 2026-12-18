@@ -6,8 +6,11 @@ from app.claims.reconciliation_engine import reconcile
 from app.claims.store import claim_store
 from app.repositories.demo_repository import policy_model
 from app.services.document_store import store
+from app.auth.ownership import claim_owner
 
 def _claim(claim_id: str):
+    if claim_owner("claim", claim_id):
+        raise ValueError("This private claim requires an authenticated agent context and cannot be accessed by an unscoped tool call.")
     case = claim_store.get_case(claim_id)
     if not case: raise ValueError("The active claim was not found or has been deleted.")
     return case
@@ -22,6 +25,7 @@ def get_reviewed_settlement(claim_id: str) -> dict[str, Any]:
     if not case.settlement: raise ValueError("No reviewed settlement is available for this claim.")
     return case.settlement.model_dump(mode="json")
 def get_claim_audit(claim_id: str) -> dict[str, Any]:
+    _claim(claim_id)
     audit = claim_store.get_audit(claim_id)
     if not audit: raise ValueError("No audit has been run for this claim.")
     return audit.model_dump(mode="json")
@@ -35,8 +39,12 @@ def run_claim_reconciliation(claim_id: str) -> dict[str, Any]:
         policy = version.structured_policy_data
     audit = reconcile(case, policy); claim_store.save_audit(audit)
     return audit.model_dump(mode="json")
-def get_discrepancy_findings(claim_id: str) -> list[dict[str, Any]]: return [x.model_dump(mode="json") for x in claim_store.get_audit(claim_id).findings] if claim_store.get_audit(claim_id) else []
+def get_discrepancy_findings(claim_id: str) -> list[dict[str, Any]]:
+    _claim(claim_id)
+    audit=claim_store.get_audit(claim_id)
+    return [x.model_dump(mode="json") for x in audit.findings] if audit else []
 def compare_expected_actual_settlement(claim_id: str) -> dict[str, Any]:
+    _claim(claim_id)
     audit = claim_store.get_audit(claim_id)
     if not audit: raise ValueError("No audit has been run for this claim.")
     return {"expected_insurer_contribution_paise": audit.expected_insurer_contribution_paise, "actual_approved_insurer_amount_paise": audit.actual_approved_insurer_amount_paise, "actual_paid_insurer_amount_paise": audit.actual_paid_insurer_amount_paise, "settlement_difference_paise": audit.settlement_difference_paise}

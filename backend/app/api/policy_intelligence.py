@@ -86,14 +86,16 @@ def policy_versions(policy_id: str, request: Request):
 
 
 @router.get("/v1/policies/approved")
-def approved_policies():
+def approved_policies(request: Request):
     versions = store.list_policy_versions("extracted")
     with store._connect() as db:
         rows = db.execute("SELECT DISTINCT policy_id FROM policy_versions WHERE approval_status = 'approved'").fetchall()
     all_versions = []
     for row in rows:
         all_versions.extend(store.list_policy_versions(row["policy_id"]))
-    return {"versions": [version.model_dump(mode="json") for version in all_versions]}
+    session=session_for(request)
+    visible=[version for version in all_versions if not claim_owner("policy_version",version.version_id) or (session and claim_owner("policy_version",version.version_id)==session["user_id"])]
+    return {"versions": [version.model_dump(mode="json") for version in visible]}
 
 
 @router.get("/v1/policies/versions/{version_id}")

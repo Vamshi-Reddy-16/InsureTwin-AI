@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 
 from app.api.schemas import CalculationRequest, ComparisonRequest, ComparisonResponse, PolicyValidationRequest, SensitivityRequest, SensitivityResponse, SensitivityPoint
 from app.engine.calculator import ENGINE_VERSION
@@ -8,6 +8,7 @@ from app.repositories.demo_repository import digital_twin, estimate_from_scenari
 from app.services.comparison_service import compare
 from app.services.sensitivity_service import sensitivity
 from app.services.simulation_service import simulate, validate
+from app.auth.ownership import require_owned, claim_owner, session_for
 from app.services.document_store import store
 
 router = APIRouter()
@@ -46,10 +47,11 @@ def validate_policy_endpoint(request: PolicyValidationRequest):
     return validate(request.policy)
 
 
-def _resolve_policy(policy_input, use_demo: bool, approved_policy_version_id: str | None = None):
+def _resolve_policy(policy_input, use_demo: bool, approved_policy_version_id: str | None = None, request: Request | None = None):
     if use_demo:
         return policy_model()
     if approved_policy_version_id:
+        if request is not None: require_owned(request,"policy_version",approved_policy_version_id)
         version = store.get_policy_version(approved_policy_version_id)
         if not version:
             raise HTTPException(status_code=422, detail={"code": "APPROVED_POLICY_REQUIRED", "message": "The selected policy version is not approved or no longer exists."})
@@ -60,28 +62,28 @@ def _resolve_policy(policy_input, use_demo: bool, approved_policy_version_id: st
 
 
 @router.post("/v1/simulations/calculate")
-def calculate_simulation(request: CalculationRequest):
+def calculate_simulation(request: CalculationRequest, http_request: Request):
     try:
-        return simulate(_resolve_policy(request.policy, request.use_demo_policy, request.approved_policy_version_id), request.estimate)
+        return simulate(_resolve_policy(request.policy, request.use_demo_policy, request.approved_policy_version_id, http_request), request.estimate)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail={"code": "CALCULATION_UNSUPPORTED", "message": str(exc)}) from exc
 
 
 @router.post("/v1/simulations/compare", response_model=ComparisonResponse)
-def compare_simulations(request: ComparisonRequest):
+def compare_simulations(request: ComparisonRequest, http_request: Request):
     try:
-        results, ranked = compare(_resolve_policy(request.policy, request.use_demo_policy, request.approved_policy_version_id), request.estimates)
+        results, ranked = compare(_resolve_policy(request.policy, request.use_demo_policy, request.approved_policy_version_id, http_request), request.estimates)
         return ComparisonResponse(results=results, ranked_by_patient_expense_simulation_ids=ranked)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail={"code": "COMPARISON_UNSUPPORTED", "message": str(exc)}) from exc
 
 
 @router.post("/v1/simulations/sensitivity", response_model=SensitivityResponse)
-def sensitivity_simulation(request: SensitivityRequest):
+def sensitivity_simulation(request: SensitivityRequest, http_request: Request):
     if any(value < 0 for value in request.values) or request.variable == "copayment_percent" and any(value > 100 for value in request.values):
         raise HTTPException(status_code=422, detail={"code": "INVALID_SENSITIVITY_RANGE", "message": "Sensitivity values must be bounded non-negative values; co-payment must be 0–100."})
     try:
-        points = sensitivity(_resolve_policy(request.policy, request.use_demo_policy, request.approved_policy_version_id), request.baseline_estimate, request.variable, request.values)
+        points = sensitivity(_resolve_policy(request.policy, request.use_demo_policy, request.approved_policy_version_id, http_request), request.baseline_estimate, request.variable, request.values)
         return SensitivityResponse(variable=request.variable, points=[SensitivityPoint(**point) for point in points], breakpoints=[])
     except ValueError as exc:
         raise HTTPException(status_code=422, detail={"code": "SENSITIVITY_UNSUPPORTED", "message": str(exc)}) from exc

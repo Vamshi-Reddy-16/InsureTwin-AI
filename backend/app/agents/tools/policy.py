@@ -4,6 +4,7 @@ from typing import Any
 
 from app.repositories.demo_repository import policy, policy_model
 from app.services.document_store import store
+from app.auth.ownership import claim_owner
 
 
 def get_active_policy(approved_policy_version_id: str | None = None, use_demo_policy: bool = False) -> dict[str, Any]:
@@ -13,6 +14,8 @@ def get_active_policy(approved_policy_version_id: str | None = None, use_demo_po
         return {"policy_id": model.policy_id, "policy_name": model.policy_name, "version_id": "demo", "clauses": model.clauses, "rules": [rule.model_dump(mode="json") for rule in model.rules], "provenance": model.provenance}
     if not approved_policy_version_id:
         raise ValueError("An approved policy version is required for policy retrieval.")
+    if claim_owner("policy_version", approved_policy_version_id):
+        raise ValueError("This private policy requires an authenticated agent context and cannot be accessed by an unscoped tool call.")
     version = store.get_policy_version(approved_policy_version_id)
     if not version:
         raise ValueError("The selected policy version is not approved or no longer exists.")

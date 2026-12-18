@@ -1,6 +1,7 @@
 from uuid import uuid4
 from fastapi.testclient import TestClient
 from app.main import app
+from app.agents.tools.claims import get_claim_case
 
 def account(client, label):
     response=client.post('/api/v1/auth/register',json={'display_name':label,'email':f'{label.lower()}-{uuid4().hex[:8]}@example.com','password':'Correct Horse Battery 12'})
@@ -37,3 +38,12 @@ def test_cross_user_conversation_isolation():
     bob=TestClient(app); account(bob,'Conversation Bob')
     assert bob.get(f'/api/v1/ai/conversations/{conversation_id}').status_code==403
     assert alice.get(f'/api/v1/ai/conversations/{conversation_id}').status_code==200
+
+def test_unscoped_agent_tool_rejects_private_claim():
+    alice=TestClient(app); account(alice,'Agent Alice')
+    claim=alice.post('/api/v1/claims',json={'title':'Agent-private'}).json()['claim_id']
+    try:
+        get_claim_case(claim)
+        assert False, 'private claim was exposed to an unscoped agent tool'
+    except ValueError as exc:
+        assert 'authenticated agent context' in str(exc)

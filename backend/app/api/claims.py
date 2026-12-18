@@ -49,6 +49,7 @@ def _case_or_404(claim_id: str, request: Request | None = None) -> ClaimCase:
 @router.post("", response_model=ClaimCase, status_code=201)
 def create_claim(request: ClaimCreate, http_request: Request):
     if request.approved_policy_version_id:
+        require_owned(http_request, "policy_version", request.approved_policy_version_id)
         version = store.get_policy_version(request.approved_policy_version_id)
         if not version or version.policy_id != request.approved_policy_id:
             raise HTTPException(422, {"code":"POLICY_CLAIM_MISMATCH","message":"The selected approved policy version does not belong to the selected policy."})

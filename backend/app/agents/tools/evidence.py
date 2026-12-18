@@ -3,11 +3,14 @@ from __future__ import annotations
 from typing import Any
 
 from app.rag.index import index
+from app.auth.ownership import claim_owner
 from app.schemas.agent import Citation
 from app.services.document_store import store
 
 
 def search_policy_evidence(query: str, approved_policy_version_id: str | None = None, policy_id: str | None = None, limit: int = 5) -> dict[str, Any]:
+    if approved_policy_version_id and claim_owner("policy_version", approved_policy_version_id):
+        raise ValueError("This private policy requires an authenticated agent context and cannot be accessed by an unscoped tool call.")
     """Retrieve policy-scoped verified passages using hybrid local search."""
     version_id = approved_policy_version_id or "demo"
     return index.search(query, version_id=version_id, policy_id=policy_id, limit=limit)
