@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from app.engine.policy_validator import validate_policy
@@ -21,7 +22,12 @@ def verify_evidence(extraction: PolicyExtraction, page_text: list[str]) -> Polic
         for evidence in value.evidence:
             quote = (evidence.quote or "").strip()
             page = page_text[evidence.page_number - 1] if evidence.page_number and evidence.page_number <= len(page_text) else ""
-            if not quote or quote not in page:
+            normalized_quote = re.sub(r"\s+", " ", quote).strip()
+            normalized_page = re.sub(r"\s+", " ", page).strip()
+            if normalized_quote and normalized_quote in normalized_page:
+                evidence.verification_status = "verified"
+                evidence.evidence_type = "text_verified"
+            else:
                 evidence.verification_status = "not_found"
                 evidence.evidence_type = "unverified"
                 value.requires_human_review = True
