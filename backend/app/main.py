@@ -9,6 +9,7 @@ from app.api.policy_intelligence import router as policy_intelligence_router
 from app.api.ai import router as ai_router
 from app.api.claims import router as claims_router
 from app.api.auth import router as auth_router
+from app.api.evaluation import router as evaluation_router
 from app.core.config import settings
 from app.core.migrations import migrate
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -38,4 +39,5 @@ app.include_router(policy_intelligence_router, prefix=settings.api_prefix)
 app.include_router(ai_router, prefix=settings.api_prefix)
 app.include_router(claims_router, prefix=settings.api_prefix)
 app.include_router(auth_router, prefix=settings.api_prefix)
+app.include_router(evaluation_router, prefix=settings.api_prefix)
 

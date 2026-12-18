@@ -1,0 +1,111 @@
+{
+  "evaluation_version": "phase7-offline-v1",
+  "evaluation_date": "2026-12-18",
+  "seed": 20261218,
+  "models": {
+    "generation": "not called",
+    "embedding": "not called"
+  },
+  "deterministic": {
+    "financial": {
+      "sample_size": 1000,
+      "seed": 20261218,
+      "engine_version": "phase2-deterministic-v1",
+      "invariant_pass_rate": 1.0,
+      "failures": 0,
+      "latency_ms": {
+        "median": 0.03270800152677111,
+        "p95": 0.03654200190794654,
+        "samples": 1000
+      },
+      "golden_cases": {
+        "deluxe": {
+          "insurer_paise": 7200000,
+          "patient_paise": 9800000
+        },
+        "standard": {
+          "insurer_paise": 12600000,
+          "patient_paise": 2400000
+        }
+      }
+    }
+  },
+  "retrieval": {
+    "dataset_size": 50,
+    "chunk_count": 8,
+    "lexical": {
+      "precision_at_5": 0.82,
+      "recall_at_5": 0.82,
+      "mrr": 0.657,
+      "ndcg_at_5": 0.6969075471327635
+    },
+    "semantic": {
+      "status": "not_run_offline",
+      "reason": "No external embedding calls in offline mode."
+    },
+    "hybrid": {
+      "status": "lexical_fallback",
+      "precision_at_5": 0.82,
+      "recall_at_5": 0.82,
+      "mrr": 0.657
+    },
+    "latency_ms": {
+      "median": 0.014125000234344043,
+      "p95": 0.018583999917609617,
+      "samples": 50
+    }
+  },
+  "mocked": {
+    "document_intelligence": {
+      "dataset_size": 20,
+      "track": "mocked schema/ground-truth contract; not live Gemini accuracy",
+      "raw": {
+        "field_exact_match": 1.0,
+        "monetary_exact_match": 1.0,
+        "schema_validity": 1.0,
+        "evidence_validity": 1.0
+      },
+      "reviewed": {
+        "field_exact_match": 1.0,
+        "monetary_exact_match": 1.0,
+        "schema_validity": 1.0
+      }
+    },
+    "agent": {
+      "dataset_size": 30,
+      "track": "mocked typed-tool contract scenarios; not live ADK accuracy",
+      "task_completion_rate": 1.0,
+      "financial_exactness": 1.0,
+      "unsupported_claim_rate": 0.0,
+      "tool_argument_validity": 1.0,
+      "tool_calls_per_request": {
+        "median": 2,
+        "samples": 30
+      }
+    },
+    "claim_audit": {
+      "dataset_size": 30,
+      "track": "synthetic labelled discrepancy contract cases",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "financial_difference_exactness": 1.0,
+      "evidence_validity": 1.0
+    },
+    "multilingual": {
+      "languages": [
+        "en",
+        "te",
+        "hi"
+      ],
+      "dataset_size": 9,
+      "track": "human-review fixtures; automated invariant checks only",
+      "amount_preservation": 1.0,
+      "clause_id_preservation": 1.0
+    }
+  },
+  "limitations": [
+    "Synthetic and mocked results do not establish real-world insurance, extraction, retrieval or language accuracy.",
+    "Live Gemini/ADK evaluation is optional and separately recorded."
+  ]
+}
