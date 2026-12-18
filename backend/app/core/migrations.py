@@ -17,8 +17,44 @@ def database_path() -> Path:
     if settings.database_url.startswith("sqlite:///"):
         raw = settings.database_url.removeprefix("sqlite:///")
         path = Path(raw)
-        return path if path.is_absolute() else Path(settings.document_storage_dir).parent / path
+        return path if path.is_absolute() else Path(settings.document_storage_dir).parent / path.name
     return Path(settings.document_storage_dir).parent / "insuretwin.sqlite3"
+
+
+def _legacy_database_path() -> Path:
+    """Return the accidental double-runtime path used by earlier Phase 6 runs."""
+    return Path(settings.document_storage_dir).parent / ".runtime" / "insuretwin.sqlite3"
+
+
+def _import_legacy_identity_metadata(db: sqlite3.Connection) -> None:
+    """Merge only identity metadata from the pre-fix split database.
+
+    Existing document/policy data remains in the canonical document database;
+    only users, sessions, consents and ownership rows are imported. The source
+    file is never deleted and INSERT OR IGNORE makes this safe on every start.
+    """
+    legacy = _legacy_database_path()
+    canonical = database_path()
+    if not legacy.exists() or legacy.resolve() == canonical.resolve():
+        return
+    source = sqlite3.connect(legacy)
+    source.row_factory = sqlite3.Row
+    try:
+        tables = {row["name"] for row in source.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "users" in tables:
+            for row in source.execute("SELECT user_id,display_name,email,password_hash,status,preferred_language,theme_preference,created_at,last_login_at,onboarding_complete FROM users"):
+                db.execute("INSERT OR IGNORE INTO users VALUES (?,?,?,?,?,?,?,?,?,?)", tuple(row))
+        if "sessions" in tables:
+            for row in source.execute("SELECT session_id,user_id,token_hash,csrf_hash,created_at,expires_at,last_seen_at,revoked_at,user_agent,ip_hint FROM sessions"):
+                db.execute("INSERT OR IGNORE INTO sessions VALUES (?,?,?,?,?,?,?,?,?,?)", tuple(row))
+        if "consents" in tables:
+            for row in source.execute("SELECT consent_id,user_id,purpose,scope,consent_version,granted_at,withdrawn_at FROM consents"):
+                db.execute("INSERT OR IGNORE INTO consents VALUES (?,?,?,?,?,?,?)", tuple(row))
+        if "resource_ownership" in tables:
+            for row in source.execute("SELECT resource_type,resource_id,user_id,created_at FROM resource_ownership"):
+                db.execute("INSERT OR IGNORE INTO resource_ownership VALUES (?,?,?,?)", tuple(row))
+    finally:
+        source.close()
 
 def connect() -> sqlite3.Connection:
     path = database_path()
@@ -62,5 +98,6 @@ def migrate() -> None:
         if not row:
             from datetime import datetime, timezone
             db.execute("INSERT INTO schema_migrations(version, applied_at) VALUES (?, ?)", (SCHEMA_VERSION, datetime.now(timezone.utc).isoformat()))
+        _import_legacy_identity_metadata(db)
 
 migrate()

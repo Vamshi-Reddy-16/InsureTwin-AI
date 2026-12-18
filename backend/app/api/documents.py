@@ -1,6 +1,7 @@
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, File, HTTPException, UploadFile, status, Request
+from pydantic import BaseModel
 from fastapi.responses import FileResponse
 
 from app.core.config import settings
@@ -14,6 +15,15 @@ from app.auth.ownership import assign, require_owned, session_for
 router = APIRouter(tags=["documents"])
 
 
+class DemoResetRequest(BaseModel):
+    confirmation: str
+
+
+def _user_id(request: Request) -> str | None:
+    session = session_for(request)
+    return session["user_id"] if session else None
+
+
 @router.post("/v1/documents/upload", response_model=DocumentUploadResponse, status_code=status.HTTP_201_CREATED)
 async def upload_document(request: Request, file: UploadFile = File(...)):
     content = await file.read(settings.document_max_size_bytes + 1)
@@ -21,19 +31,45 @@ async def upload_document(request: Request, file: UploadFile = File(...)):
         metadata = validate_pdf(content, file.filename or "document.pdf", file.content_type, settings.document_max_size_bytes, settings.document_max_pages)
     except DocumentValidationError as exc:
         raise HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)}) from exc
-    duplicate = store.duplicate_id(metadata.sha256)
+    session = session_for(request)
+    user_id = session["user_id"] if session else None
+    duplicate = store.duplicate_id_for_user(metadata.sha256, user_id)
     if duplicate:
-        raise HTTPException(status_code=409, detail={"code": "DUPLICATE_DOCUMENT", "message": "This PDF has already been uploaded.", "document_id": duplicate})
+        existing = store.document_state(duplicate, user_id)
+        raise HTTPException(status_code=409, detail={"code": "DUPLICATE_DOCUMENT", "message": "This PDF is already in your document library.", "document_id": duplicate, "document": existing})
     document = store.create_document(file.filename or "policy.pdf", file.content_type or "application/pdf", content, metadata)
-    if (session := session_for(request)): assign("document", document.document_id, session["user_id"])
+    if session: assign("document", document.document_id, session["user_id"])
     return DocumentUploadResponse(document=document)
+
+
+@router.get("/v1/documents")
+def list_documents(request: Request):
+    return {"documents": store.list_documents(_user_id(request)), "scope": "authenticated_workspace" if _user_id(request) else "synthetic_demo"}
+
+
+@router.get("/v1/documents/{document_id}/workspace")
+def get_document_workspace(document_id: str, request: Request):
+    require_owned(request, "document", document_id)
+    state = store.document_state(document_id, _user_id(request))
+    if not state:
+        raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found in this workspace."})
+    extraction = store.get_extraction(state["document"]["extraction_id"]) if state["document"].get("extraction_id") else None
+    draft = store.get_draft(extraction.draft_id) if extraction and extraction.draft_id else None
+    return {**state, "extraction": extraction.model_dump(mode="json") if extraction else state["extraction"], "draft_payload": draft.model_dump(mode="json") if draft else None}
+
+
+@router.post("/v1/documents/demo/reset")
+def reset_demo_documents(payload: DemoResetRequest):
+    if payload.confirmation != "RESET_SYNTHETIC_DEMO":
+        raise HTTPException(status_code=400, detail={"code": "RESET_CONFIRMATION_REQUIRED", "message": "Type RESET_SYNTHETIC_DEMO to remove unowned synthetic demo documents."})
+    return {"deleted_count": store.reset_unowned_demo_documents(), "scope": "unowned_synthetic_demo_only"}
 
 
 @router.get("/v1/documents/{document_id}")
 def get_document(document_id: str, request: Request):
     require_owned(request,"document",document_id)
     record = store.get_document(document_id)
-    if not record: raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."})
+    if not record or record[0].status == "deleted": raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."})
     return record[0]
 
 
@@ -41,7 +77,7 @@ def get_document(document_id: str, request: Request):
 def get_document_content(document_id: str, request: Request):
     require_owned(request,"document",document_id)
     record = store.get_document(document_id)
-    if not record or not record[1].exists(): raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document content not found."})
+    if not record or record[0].status == "deleted" or not record[1].exists(): raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document content not found."})
     return FileResponse(record[1], media_type="application/pdf", filename=record[0].original_filename, content_disposition_type="inline")
 
 

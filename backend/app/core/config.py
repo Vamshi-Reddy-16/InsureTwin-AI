@@ -22,7 +22,10 @@ class Settings(BaseSettings):
     document_storage_dir: str = ".runtime/documents"
     document_max_size_bytes: int = 10 * 1024 * 1024
     document_max_pages: int = 100
-    database_url: str = "sqlite:///.runtime/insuretwin.sqlite3"
+    # The database filename is resolved beside the private document directory
+    # for local SQLite. This keeps document and auth/ownership metadata in one
+    # database regardless of the process working directory.
+    database_url: str = "sqlite://insuretwin.sqlite3"
     app_environment: str = "development"
     auth_cookie_name: str = "insuretwin_session"
     auth_cookie_secure: bool = False

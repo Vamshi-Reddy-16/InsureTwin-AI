@@ -77,3 +77,33 @@ def test_approved_policy_version_is_persisted_and_can_drive_engine():
     assert result.json()["estimated_insurer_contribution_paise"] + result.json()["estimated_patient_expense_paise"] == result.json()["total_hospital_expenses_paise"]
     assert client.delete(f"/api/v1/documents/{document_id}").status_code == 204
 
+
+def test_documents_are_workspace_scoped_and_existing_workspaces_resume():
+    alice = TestClient(app)
+    alice_account = alice.post('/api/v1/auth/register', json={'display_name':'Policy Alice','email':f'alice-{uuid4().hex[:8]}@example.com','password':'Correct Horse Battery 12'})
+    assert alice_account.status_code == 201
+    content = pdf_bytes('workspace-scoped-policy')
+    uploaded = alice.post('/api/v1/documents/upload', files={'file':('private-policy.pdf', content, 'application/pdf')})
+    assert uploaded.status_code == 201
+    document_id = uploaded.json()['document']['document_id']
+    job = alice.post(f'/api/v1/documents/{document_id}/extract?mode=demo')
+    assert job.status_code == 202
+    draft_id = alice.get(f"/api/v1/extractions/{job.json()['extraction_id']}").json()['draft_id']
+
+    duplicate = alice.post('/api/v1/documents/upload', files={'file':('private-policy-copy.pdf', content, 'application/pdf')})
+    assert duplicate.status_code == 409
+    assert duplicate.json()['detail']['document_id'] == document_id
+    assert duplicate.json()['detail']['document']['document']['document_id'] == document_id
+    library = alice.get('/api/v1/documents').json()['documents']
+    assert [item['document']['document_id'] for item in library] == [document_id]
+    workspace = alice.get(f'/api/v1/documents/{document_id}/workspace').json()
+    assert workspace['draft_payload']['draft_id'] == draft_id
+
+    bob = TestClient(app)
+    bob_account = bob.post('/api/v1/auth/register', json={'display_name':'Policy Bob','email':f'bob-{uuid4().hex[:8]}@example.com','password':'Correct Horse Battery 12'})
+    assert bob_account.status_code == 201
+    assert bob.post('/api/v1/documents/upload', files={'file':('same-content.pdf', content, 'application/pdf')}).status_code == 201
+    assert bob.get(f'/api/v1/documents/{document_id}/workspace').status_code == 403
+
+    assert alice.delete(f'/api/v1/documents/{document_id}').status_code == 204
+
