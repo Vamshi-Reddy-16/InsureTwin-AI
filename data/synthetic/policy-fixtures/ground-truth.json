@@ -1,0 +1,16 @@
+{
+  "dataset_version": "policy-fixtures-v1",
+  "synthetic": true,
+  "policies": [
+    "standard-health-insurance-policy.pdf",
+    "premium-health-insurance-policy.pdf",
+    "family-floater-policy.pdf",
+    "complex-health-insurance-policy.pdf"
+  ],
+  "ground_truth_files": [
+    "standard-health-insurance-policy-ground-truth.json",
+    "premium-health-insurance-policy-ground-truth.json",
+    "family-floater-policy-ground-truth.json",
+    "complex-health-insurance-policy-ground-truth.json"
+  ]
+}

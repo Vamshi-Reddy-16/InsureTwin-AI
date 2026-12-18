@@ -3,6 +3,7 @@ from typing import Literal
 from fastapi import APIRouter, BackgroundTasks, File, HTTPException, UploadFile, status, Request
 from pydantic import BaseModel
 from fastapi.responses import FileResponse
+from pathlib import Path
 
 from app.core.config import settings
 from app.schemas.document import DocumentUploadResponse
@@ -13,6 +14,16 @@ from app.services.policy_intelligence_service import run_extraction
 from app.auth.ownership import assign, require_owned, session_for
 
 router = APIRouter(tags=["documents"])
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+SAMPLE_FILES = {
+    "standard-health-insurance-policy.pdf": "policy",
+    "premium-health-insurance-policy.pdf": "policy",
+    "family-floater-policy.pdf": "policy",
+    "complex-health-insurance-policy.pdf": "policy",
+    "deluxe-hospital-bill.pdf": "hospital_bill",
+    "deluxe-settlement-52000.pdf": "settlement_letter",
+    "deluxe-settlement-72000.pdf": "settlement_letter",
+}
 
 
 class DemoResetRequest(BaseModel):
@@ -45,6 +56,22 @@ async def upload_document(request: Request, file: UploadFile = File(...)):
 @router.get("/v1/documents")
 def list_documents(request: Request):
     return {"documents": store.list_documents(_user_id(request)), "scope": "authenticated_workspace" if _user_id(request) else "synthetic_demo"}
+
+
+@router.get("/v1/documents/samples")
+def list_sample_documents():
+    return {"documents": [{"filename": name, "kind": kind, "download_url": f"/api/v1/documents/samples/{name}"} for name, kind in SAMPLE_FILES.items()]}
+
+
+@router.get("/v1/documents/samples/{filename}")
+def get_sample_document(filename: str):
+    if filename not in SAMPLE_FILES:
+        raise HTTPException(status_code=404, detail={"code": "SAMPLE_NOT_FOUND", "message": "Synthetic sample document not found."})
+    directory = PROJECT_ROOT / "data" / "synthetic" / ("policy-fixtures" if SAMPLE_FILES[filename] == "policy" else "claim-fixtures")
+    path = directory / filename
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail={"code": "SAMPLE_NOT_FOUND", "message": "Synthetic sample document is unavailable."})
+    return FileResponse(path, media_type="application/pdf", filename=filename, content_disposition_type="inline")
 
 
 @router.get("/v1/documents/{document_id}/workspace")

@@ -1,0 +1,66 @@
+{
+  "dataset_version": "policy-fixtures-v1",
+  "synthetic": true,
+  "filename": "complex-health-insurance-policy.pdf",
+  "policy_id": "insuretwin-complex-synthetic-policy",
+  "name": "InsureTwin Complex Health Insurance Policy",
+  "type": "Synthetic multi-condition health policy",
+  "sum_insured_paise": 200000000,
+  "remaining_coverage_paise": 125000000,
+  "engine_profile": "unsupported-condition-review-profile",
+  "benchmark_mapping": null,
+  "clauses": [
+    {
+      "id": "CX-01",
+      "title": "Total sum insured",
+      "value": "Rs. 20,00,000",
+      "source": "The total sum insured for this synthetic complex policy is Rs. 20,00,000."
+    },
+    {
+      "id": "CX-02",
+      "title": "Room category restriction",
+      "value": "Rs. 8,000 per day",
+      "source": "Eligible room rent is limited to Rs. 8,000 per day, with category restrictions in the benefit schedule."
+    },
+    {
+      "id": "CX-03",
+      "title": "Treatment sub-limit",
+      "value": "Rs. 6,00,000",
+      "source": "Treatment expenses are subject to a sub-limit of Rs. 6,00,000 per hospitalization."
+    },
+    {
+      "id": "CX-04",
+      "title": "Deductible",
+      "value": "Rs. 50,000",
+      "source": "A deductible of Rs. 50,000 applies before eligible insurer contribution is calculated."
+    },
+    {
+      "id": "CX-05",
+      "title": "Co-insurance",
+      "value": "20 percent",
+      "source": "A 20 percent co-insurance applies to selected specialist treatment categories."
+    },
+    {
+      "id": "CX-06",
+      "title": "Coverage exhaustion",
+      "value": "Remaining balance",
+      "source": "The available coverage balance is Rs. 12,50,000 after prior synthetic claims and must not be exceeded."
+    },
+    {
+      "id": "CX-07",
+      "title": "Network and medical management condition",
+      "value": "Requires manual review",
+      "source": "Network status, pre-authorization and medical management conditions may affect payable amounts and are not executable in the current deterministic profile."
+    }
+  ],
+  "exclusions": [
+    "Unapproved specialist treatment",
+    "Expenses above treatment sub-limit",
+    "Claims affected by unsupported network or medical management conditions"
+  ],
+  "conditions": [
+    "This policy intentionally includes unsupported financially significant conditions.",
+    "The audit engine must abstain from presenting a complete expected settlement until those conditions are reviewed.",
+    "Synthetic document for uncertainty and evidence-grounding tests."
+  ]
+}

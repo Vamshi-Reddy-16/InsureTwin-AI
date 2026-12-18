@@ -1,0 +1,60 @@
+{
+  "dataset_version": "policy-fixtures-v1",
+  "synthetic": true,
+  "filename": "family-floater-policy.pdf",
+  "policy_id": "insuretwin-family-floater-synthetic-policy",
+  "name": "InsureTwin Family Floater Health Insurance Policy",
+  "type": "Family floater indemnity health policy",
+  "sum_insured_paise": 150000000,
+  "remaining_coverage_paise": 150000000,
+  "engine_profile": "synthetic-family-floater-profile",
+  "benchmark_mapping": null,
+  "clauses": [
+    {
+      "id": "FF-01",
+      "title": "Family floater sum insured",
+      "value": "Rs. 15,00,000 aggregate",
+      "source": "The family floater sum insured is Rs. 15,00,000 in aggregate for all covered members."
+    },
+    {
+      "id": "FF-02",
+      "title": "Room rent",
+      "value": "Rs. 6,000 per day",
+      "source": "Eligible room rent is limited to Rs. 6,000 per day for a covered hospitalization."
+    },
+    {
+      "id": "FF-03",
+      "title": "Co-payment",
+      "value": "No co-payment in network hospitals",
+      "source": "No co-payment applies for eligible treatment at listed network hospitals; out-of-network treatment requires review."
+    },
+    {
+      "id": "FF-04",
+      "title": "Shared aggregate coverage",
+      "value": "All members share limit",
+      "source": "All covered family members draw from the same aggregate remaining coverage balance."
+    },
+    {
+      "id": "FF-05",
+      "title": "Non-payable consumables",
+      "value": "Excluded",
+      "source": "Non-payable consumables and personal convenience items are excluded from eligible expenses."
+    },
+    {
+      "id": "FF-06",
+      "title": "Maternity waiting period",
+      "value": "24 months",
+      "source": "Maternity benefits are subject to a 24-month waiting period and require additional eligibility review."
+    }
+  ],
+  "exclusions": [
+    "Treatment for an ineligible family member",
+    "Non-payable consumables",
+    "Maternity expenses before the waiting period ends"
+  ],
+  "conditions": [
+    "The shared aggregate balance must be checked against prior approved claims.",
+    "Network status is a financially significant condition requiring verification.",
+    "Synthetic sample for family-policy extraction and claim review."
+  ]
+}

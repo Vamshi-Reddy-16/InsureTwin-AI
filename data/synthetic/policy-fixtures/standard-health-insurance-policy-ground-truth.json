@@ -1,0 +1,77 @@
+{
+  "dataset_version": "policy-fixtures-v1",
+  "synthetic": true,
+  "filename": "standard-health-insurance-policy.pdf",
+  "policy_id": "insuretwin-demo-policy",
+  "name": "InsureTwin Standard Health Insurance Policy",
+  "type": "Individual indemnity health policy",
+  "sum_insured_paise": 50000000,
+  "remaining_coverage_paise": 50000000,
+  "engine_profile": "phase2-deterministic-v1 / insuretwin-demo-policy",
+  "benchmark_mapping": {
+    "deluxe_insurer_paise": 7200000,
+    "deluxe_patient_paise": 9800000,
+    "standard_insurer_paise": 12600000,
+    "standard_patient_paise": 2400000
+  },
+  "clauses": [
+    {
+      "id": "P-01",
+      "title": "Total sum insured",
+      "value": "Rs. 5,00,000",
+      "source": "The total sum insured available under this synthetic policy is Rs. 5,00,000."
+    },
+    {
+      "id": "P-02",
+      "title": "Remaining available coverage",
+      "value": "Rs. 5,00,000",
+      "source": "The remaining available coverage for this synthetic illustration is Rs. 5,00,000."
+    },
+    {
+      "id": "P-03",
+      "title": "Daily eligible room rent",
+      "value": "Rs. 4,000 per day",
+      "source": "Eligible room rent is limited to Rs. 4,000 per day."
+    },
+    {
+      "id": "P-04",
+      "title": "Proportionate deduction conditions",
+      "value": "Eligible ratio applies",
+      "source": "When the selected room exceeds the eligible daily limit, the eligible ratio is the lesser of 1 or eligible daily room rent divided by actual daily room rent. The ratio applies to specified treatment charges."
+    },
+    {
+      "id": "P-05",
+      "title": "Co-payment",
+      "value": "10 percent",
+      "source": "A 10 percent co-payment applies after eligible expenses are calculated."
+    },
+    {
+      "id": "P-06",
+      "title": "Non-payable consumables",
+      "value": "Excluded",
+      "source": "Specified non-payable consumables are not included in eligible expenses."
+    },
+    {
+      "id": "P-07",
+      "title": "Treatment expense eligibility",
+      "value": "Subject to eligible ratio",
+      "source": "Specified treatment expenses are eligible subject to the proportionate deduction condition."
+    },
+    {
+      "id": "P-08",
+      "title": "Applicable coverage ceiling",
+      "value": "Remaining coverage",
+      "source": "Eligible insurer contribution cannot exceed remaining available coverage."
+    }
+  ],
+  "exclusions": [
+    "Non-payable consumables listed in the bill",
+    "Cosmetic treatment",
+    "Expenses without supporting documents"
+  ],
+  "conditions": [
+    "Human review is required before a policy becomes an executable financial model.",
+    "This document is synthetic and is not an insurance contract.",
+    "The proportionate deduction rule applies only to the configured treatment category in the benchmark profile."
+  ]
+}

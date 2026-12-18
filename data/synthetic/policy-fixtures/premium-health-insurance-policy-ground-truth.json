@@ -1,0 +1,60 @@
+{
+  "dataset_version": "policy-fixtures-v1",
+  "synthetic": true,
+  "filename": "premium-health-insurance-policy.pdf",
+  "policy_id": "insuretwin-premium-synthetic-policy",
+  "name": "InsureTwin Premium Health Insurance Policy",
+  "type": "Individual indemnity health policy",
+  "sum_insured_paise": 100000000,
+  "remaining_coverage_paise": 100000000,
+  "engine_profile": "synthetic-premium-profile",
+  "benchmark_mapping": null,
+  "clauses": [
+    {
+      "id": "PR-01",
+      "title": "Total sum insured",
+      "value": "Rs. 10,00,000",
+      "source": "The total sum insured under this synthetic premium policy is Rs. 10,00,000."
+    },
+    {
+      "id": "PR-02",
+      "title": "Room rent",
+      "value": "Rs. 7,500 per day",
+      "source": "Eligible room rent is limited to Rs. 7,500 per day, subject to the selected room category."
+    },
+    {
+      "id": "PR-03",
+      "title": "Co-payment",
+      "value": "5 percent",
+      "source": "A 5 percent co-payment applies to eligible expenses after admissibility checks."
+    },
+    {
+      "id": "PR-04",
+      "title": "Annual deductible",
+      "value": "Rs. 25,000",
+      "source": "The first Rs. 25,000 of eligible expenses in a policy year is payable by the insured as an annual deductible."
+    },
+    {
+      "id": "PR-05",
+      "title": "Non-payable items",
+      "value": "As listed in schedule",
+      "source": "Items specifically listed as non-payable in the benefit schedule are excluded."
+    },
+    {
+      "id": "PR-06",
+      "title": "Coverage ceiling",
+      "value": "Remaining coverage",
+      "source": "The insurer contribution cannot exceed the remaining coverage available at the time of treatment."
+    }
+  ],
+  "exclusions": [
+    "Experimental treatment without listed coverage",
+    "Personal comfort items",
+    "Unverified or duplicate charges"
+  ],
+  "conditions": [
+    "Deductible and co-payment are applied only after eligible expense determination.",
+    "Synthetic sample for document extraction and review workflows.",
+    "No legal entitlement is established by this document."
+  ]
+}

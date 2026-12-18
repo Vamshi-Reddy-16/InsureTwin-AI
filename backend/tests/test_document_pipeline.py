@@ -107,3 +107,17 @@ def test_documents_are_workspace_scoped_and_existing_workspaces_resume():
 
     assert alice.delete(f'/api/v1/documents/{document_id}').status_code == 204
 
+
+def test_synthetic_policy_and_claim_sample_catalog_is_searchable():
+    client = TestClient(app)
+    catalog = client.get('/api/v1/documents/samples')
+    assert catalog.status_code == 200
+    documents = {item['filename']: item for item in catalog.json()['documents']}
+    assert len(documents) == 7
+    assert documents['standard-health-insurance-policy.pdf']['kind'] == 'policy'
+    assert documents['deluxe-hospital-bill.pdf']['kind'] == 'hospital_bill'
+    response = client.get('/api/v1/documents/samples/standard-health-insurance-policy.pdf')
+    assert response.status_code == 200
+    assert response.headers['content-type'].startswith('application/pdf')
+    assert response.content.startswith(b'%PDF-')
+

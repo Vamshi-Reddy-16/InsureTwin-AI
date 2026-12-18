@@ -90,10 +90,13 @@ async def upload_claim_document(claim_id: str, document_type: str, http_request:
         metadata = validate_pdf(content, file.filename or "claim-document.pdf", file.content_type, settings.document_max_size_bytes, settings.document_max_pages)
     except DocumentValidationError as exc:
         raise HTTPException(422, {"code": exc.code, "message": str(exc)}) from exc
-    duplicate = store.duplicate_id(metadata.sha256)
+    session = session_for(http_request)
+    duplicate = store.duplicate_id_for_user(metadata.sha256, session["user_id"] if session else None)
     if duplicate:
-        raise HTTPException(409, {"code":"DUPLICATE_DOCUMENT","message":"This document has already been uploaded.","document_id":duplicate})
+        raise HTTPException(409, {"code":"DUPLICATE_DOCUMENT","message":"This document is already in this workspace.","document_id":duplicate})
     document = store.create_document(file.filename or "claim-document.pdf", file.content_type or "application/pdf", content, metadata)
+    if session:
+        assign("document", document.document_id, session["user_id"])
     if document_type == "hospital_bill": case.hospital_bill_document_id = document.document_id
     elif document_type in {"settlement_letter", "deduction_statement"}: case.settlement_letter_document_id = document.document_id
     case.status = "documents_uploaded"; claim_store.save_case(case)
