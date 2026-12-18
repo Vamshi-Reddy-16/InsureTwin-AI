@@ -3,7 +3,7 @@
 Run date: 2026-12-18. Dataset: `phase7-synthetic-v1`. Seed: `20261218`.
 
 - Financial engine: 1,000 scenarios; 100% contribution invariant pass rate;
-  zero failures; median 0.033 ms and P95 0.037 ms in the local run.
+  zero failures; median 0.033 ms and P95 0.035 ms in the local run.
 - Golden Deluxe: ₹72,000 insurer and ₹98,000 patient. Golden Standard:
   ₹1,26,000 insurer and ₹24,000 patient.
 - Retrieval: 50 labelled queries over 8 chunks; lexical Precision/Recall@5

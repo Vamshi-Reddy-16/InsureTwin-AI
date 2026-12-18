@@ -2,15 +2,20 @@
 
 **Clarity Before Care.** An agentic insurance digital twin for predictive healthcare expense simulation and evidence-based claim auditing.
 
-InsureTwin AI turns complex policy language into inspectable financial rules. Phase 1 is a premium, synthetic demonstration: it includes a public landing page, responsive application shell, policy intelligence workspace, interactive digital twin, verified scenario simulator and comparison surfaces, plus deliberate previews of future claim auditing and AI copilot capabilities.
+InsureTwin AI turns complex policy language into inspectable financial rules, then reconciles reviewed hospital bills and settlement letters against an authoritative deterministic engine. It is a premium portfolio/research prototype built around evidence, uncertainty and neutral financial explanations.
 
 ## Current status
 
-Implemented: Vite + React + TypeScript frontend, FastAPI backend, authoritative synthetic policy fixtures, typed browser API access with explicit offline state, responsive layouts, light/dark theme, command palette, accessible navigation, deterministic Phase 2 calculation engine, policy validation, calculation traces, custom simulation, comparison and sensitivity APIs, React Flow execution graph, Phase 3 local PDF intake, official `google-genai` provider integration with bounded failures/timeouts, structured extraction drafts, source-quote evidence checks, inline manual overrides, immutable SQLite-backed approved policy versions, approved-policy engine resolution, Phase 4 Google ADK orchestration, typed financial tools, local policy-scoped hybrid retrieval, Gemini embedding cache, verified citations, SQLite conversations, SSE activity events, multilingual copilot responses, contextual copilot panels, Phase 5 review-first claim cases, integer-paise claim reconciliation, immutable audit snapshots, neutral discrepancy findings, claim-scoped typed tools, synthetic claim benchmarks, report/grievance draft endpoints and a responsive Claim Auditor workspace, and automated tests.
+Implemented: Vite + React + TypeScript frontend, FastAPI backend, deterministic integer-paise financial engine, policy validation and React Flow twin, Gemini multimodal extraction with evidence review, immutable policy versions, Google ADK typed tools, policy/claim-scoped RAG, multilingual Copilot, review-first claim reconciliation, discrepancy findings, settlement deduction editor, grievance/report exports, Argon2id sessions and CSRF, ownership checks, consent records, reproducible Phase 7 evaluation, Docker/Compose preparation, CI workflows and a Research & Evaluation workspace.
 
-Not implemented: authentication, multi-user security, automatic claim submission, legal or medical determinations, production document OCR, or deployment. Phase 4/5 live AI is explicit and falls back only to clearly labelled deterministic/local retrieval behavior when unavailable. Phase 2 calculations remain authoritative and intentionally limited to `phase2-deterministic-v1`; claim audit snapshots use `phase5-claim-audit-v1`.
+Not implemented or unverified: automatic claim submission, legal or medical determinations, email recovery, malware scanning, production OCR quality, PostgreSQL integration, encrypted production storage, container execution on this host, and external deployment. Live AI is explicit and falls back only to clearly labelled deterministic/local retrieval behavior when unavailable. Phase 2 calculations remain authoritative and intentionally limited to `phase2-deterministic-v1`; claim audit snapshots use `phase5-claim-audit-v1`.
 
 ## Architecture
+
+![InsureTwin AI evaluation dashboard](screenshots/phase7-evaluation-dashboard.png)
+
+Detailed working and proposed architecture diagrams are in
+[docs/architecture.md](docs/architecture.md).
 
 ```mermaid
 flowchart LR
@@ -59,6 +64,11 @@ npm run dev
 
 Frontend: http://localhost:5173 · API docs: http://localhost:8000/docs · Health: http://localhost:8000/api/health
 
+One-command alternatives: `./scripts/setup.sh`, `./scripts/run-all-tests.sh`,
+`make evaluate`, and `make health`. Docker Compose is available through
+`docker compose up --build` when Docker is installed; see
+[docs/deployment.md](docs/deployment.md).
+
 Phase 2 endpoints: `POST /api/v1/policies/validate`, `POST /api/v1/simulations/calculate`, `POST /api/v1/simulations/compare`, `POST /api/v1/simulations/sensitivity`, `GET /api/v1/engine/capabilities`.
 
 Phase 5 claim endpoints: `POST/GET /api/v1/claims`, `GET/PATCH/DELETE /api/v1/claims/{claim_id}`, `POST /api/v1/claims/{claim_id}/documents`, `PATCH /api/v1/claims/{claim_id}/review`, `POST /api/v1/claims/{claim_id}/validate`, `POST /api/v1/claims/{claim_id}/approve`, `POST /api/v1/claims/{claim_id}/audit`, `GET /api/v1/claims/{claim_id}/audits`, `GET /api/v1/claims/{claim_id}/report`, and `POST /api/v1/claims/{claim_id}/grievance-draft`. Financial inputs must be reviewed and approved before audit execution.
@@ -87,7 +97,13 @@ cd ../backend && /opt/anaconda3/envs/insuretwin/bin/python -m pytest
 
 ## Privacy and limitations
 
-The demo uses fictional policy data and does not require real medical records. This is a local single-user prototype without authentication; it is not production-secure multi-user software. Uploaded PDFs are stored locally and are transmitted to Gemini only after explicit live-extraction action. Simulation results are illustrative and not financial or medical advice; actual coverage depends on the applicable policy and insurer confirmation. See [AGENTS.md](AGENTS.md) for development rules.
+The demo uses fictional policy data and does not require real medical records. A
+local authenticated workspace is available, but the application is not
+production-secure multi-user software. Uploaded PDFs are stored privately and
+are transmitted to Gemini only after explicit live-extraction consent.
+Simulation and audit results are illustrative and not financial or medical
+advice; actual coverage depends on the applicable policy and insurer
+confirmation. See [AGENTS.md](AGENTS.md) for development rules.
 
 ## Phase 6 security
 
@@ -111,3 +127,24 @@ The Research & Evaluation workspace reads the saved results. The offline suite
 uses synthetic data, fixed seeds and no external AI calls. See
 [docs/evaluation-methodology.md](docs/evaluation-methodology.md) and
 [docs/evaluation-results.md](docs/evaluation-results.md).
+
+## Portfolio walkthrough
+
+Follow [docs/demo-walkthrough.md](docs/demo-walkthrough.md) for a reproducible
+provider-free demonstration. Selected UI evidence is available in the
+`screenshots/` directory, including Policy Intelligence, Digital Twin, Copilot,
+Claim Auditor, authentication and evaluation surfaces.
+
+## Security and privacy
+
+Authenticated private resources use server-side ownership records, Argon2id
+passwords, revocable sessions and CSRF protection. Uploaded documents stay in
+private local runtime storage and leave the application only after explicit
+consent. This is not production-secure or regulatory-certified software; see
+[SECURITY.md](SECURITY.md) and [docs/security-assessment.md](docs/security-assessment.md).
+
+## Release
+
+The current release is an honest synthetic-data prototype (`1.0.0-prototype`).
+See [CHANGELOG.md](CHANGELOG.md) and [CONTRIBUTING.md](CONTRIBUTING.md). No
+open-source license has been selected.

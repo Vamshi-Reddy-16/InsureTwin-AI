@@ -1,0 +1,54 @@
+# Proposed Cloud Run service. Not applied by this repository.
+# Replace PROJECT_ID, REGION and IMAGE only after database/storage/security review.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: insuretwin-api-demo
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/maxScale: "2"
+    spec:
+      containerConcurrency: 40
+      containers:
+        - image: REGION-docker.pkg.dev/PROJECT_ID/insuretwin/api:VERSION
+          ports:
+            - containerPort: 8000
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          env:
+            - name: APP_ENVIRONMENT
+              value: production
+            - name: AUTH_COOKIE_SECURE
+              value: "true"
+            - name: CORS_ORIGINS
+              value: https://FRONTEND_ORIGIN
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: insuretwin-database-url
+                  key: latest
+            - name: AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: insuretwin-auth-secret
+                  key: latest
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: insuretwin-gemini-api-key
+                  key: latest
+          startupProbe:
+            httpGet:
+              path: /api/health/ready
+              port: 8000
+            failureThreshold: 12
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 8000
+            periodSeconds: 30

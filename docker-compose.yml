@@ -1,0 +1,38 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    environment:
+      APP_ENVIRONMENT: development
+      DATABASE_URL: sqlite:///.runtime/insuretwin.sqlite3
+      AUTH_SECRET: ${AUTH_SECRET:-local-compose-change-me}
+      AUTH_COOKIE_SECURE: "false"
+      CORS_ORIGINS: http://localhost:5173,http://localhost:8080
+      DOCUMENT_STORAGE_DIR: .runtime/documents
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    volumes:
+      - backend_runtime:/app/.runtime
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks: [insuretwin]
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    networks: [insuretwin]
+networks:
+  insuretwin:
+    internal: false
+volumes:
+  backend_runtime:
