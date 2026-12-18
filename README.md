@@ -97,3 +97,17 @@ account export/deletion, security headers and a premium sign-in/registration
 surface. Local SQLite migrations are applied automatically; PostgreSQL remains
 an unverified future target. Existing unowned records are synthetic demo data,
 not assigned to the first account. See [docs/phase6-security.md](docs/phase6-security.md).
+
+## Phase 7 evaluation
+
+Run the reproducible offline evaluation suite with:
+
+```bash
+cd backend
+/opt/anaconda3/envs/insuretwin/bin/python -m evaluation.runner
+```
+
+The Research & Evaluation workspace reads the saved results. The offline suite
+uses synthetic data, fixed seeds and no external AI calls. See
+[docs/evaluation-methodology.md](docs/evaluation-methodology.md) and
+[docs/evaluation-results.md](docs/evaluation-results.md).

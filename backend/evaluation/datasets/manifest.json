@@ -1,0 +1,11 @@
+{
+  "dataset_version": "phase7-synthetic-v1",
+  "fictional": true,
+  "document_cases": 20,
+  "retrieval_queries": 50,
+  "agent_scenarios": 30,
+  "claim_cases": 30,
+  "languages": ["en", "te", "hi"],
+  "coverage": ["room restrictions", "proportionate deductions", "co-payments", "deductibles", "sub-limits", "exclusions", "missing conditions", "ambiguous clauses", "hospital bills", "settlement letters", "incorrect totals", "pending payments"],
+  "source": "Generated only from fictional policy, claim and settlement fixtures in data/synthetic/; no real policyholder data."
+}

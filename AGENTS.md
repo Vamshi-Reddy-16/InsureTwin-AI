@@ -25,7 +25,7 @@ Use midnight navy `#0B1220`, deep slate `#111C2E`, electric blue `#2563EB`, emer
 
 ## Phase boundaries
 
-Phase 1 includes synthetic UI and API foundation. Phase 2 adds only the typed deterministic engine, policy validation, custom simulation, comparison, sensitivity and executable React Flow twin. Phase 3 covers live Gemini verification, policy extraction hardening, local review/version persistence and approved-policy integration. Phase 4 adds only bounded ADK orchestration, typed tools, policy-scoped local RAG, embeddings, conversations and financial copilot UI. Phase 5 adds review-first claim auditing, deterministic reconciliation, neutral discrepancy findings and claim-scoped tools. Do not add auth or cloud deployment.
+Phase 1 includes synthetic UI and API foundation. Phase 2 adds only the typed deterministic engine, policy validation, custom simulation, comparison, sensitivity and executable React Flow twin. Phase 3 covers live Gemini verification, policy extraction hardening, local review/version persistence and approved-policy integration. Phase 4 adds only bounded ADK orchestration, typed tools, policy-scoped local RAG, embeddings, conversations and financial copilot UI. Phase 5 adds review-first claim auditing, deterministic reconciliation, neutral discrepancy findings and claim-scoped tools. Phase 6 adds local authentication and ownership. Phase 7 adds reproducible evaluation, security hardening and local performance measurement; do not deploy externally.
 
 ## Financial correctness
 

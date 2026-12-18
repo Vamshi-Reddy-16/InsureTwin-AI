@@ -14,8 +14,8 @@
       "invariant_pass_rate": 1.0,
       "failures": 0,
       "latency_ms": {
-        "median": 0.03270800152677111,
-        "p95": 0.03654200190794654,
+        "median": 0.03287499930593185,
+        "p95": 0.03441700027906336,
         "samples": 1000
       },
       "golden_cases": {
@@ -50,8 +50,8 @@
       "mrr": 0.657
     },
     "latency_ms": {
-      "median": 0.014125000234344043,
-      "p95": 0.018583999917609617,
+      "median": 0.013708000551559962,
+      "p95": 0.016707999748177826,
       "samples": 50
     }
   },
@@ -63,7 +63,7 @@
         "field_exact_match": 1.0,
         "monetary_exact_match": 1.0,
         "schema_validity": 1.0,
-        "evidence_validity": 1.0
+        "evidence_validity": 0.8
       },
       "reviewed": {
         "field_exact_match": 1.0,
