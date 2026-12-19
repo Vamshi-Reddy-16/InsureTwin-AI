@@ -10,7 +10,10 @@ class FakeResponse:
 
 
 class FakeModels:
+    last_kwargs = None
+
     def generate_content(self, **kwargs):
+        self.last_kwargs = kwargs
         return FakeResponse()
 
 
@@ -26,6 +29,34 @@ def test_gemini_provider_parses_structured_response(tmp_path):
     result = provider.extract(path, [""])
     assert isinstance(result, PolicyExtraction)
     assert result.policy_name.value == "Mock Policy"
+    assert provider.client.models.last_kwargs["config"].response_schema is PolicyExtraction
+
+
+def test_gemini_provider_translates_model_not_found():
+    class NotFoundError(Exception):
+        code = 404
+        status = "NOT_FOUND"
+
+        def __str__(self):
+            return "models/gemini-2.5-flash is no longer available to new users"
+
+    translated = GeminiProvider._translate_provider_error(NotFoundError())
+    assert translated is not None
+    assert translated.code == "GEMINI_MODEL_UNAVAILABLE"
+    assert translated.status_code == 404
+    assert translated.retryable is False
+
+
+def test_gemini_provider_translates_transient_provider_failure():
+    class UnavailableError(Exception):
+        code = 503
+        status = "UNAVAILABLE"
+
+    translated = GeminiProvider._translate_provider_error(UnavailableError())
+    assert translated is not None
+    assert translated.code == "GEMINI_PROVIDER_UNAVAILABLE"
+    assert translated.status_code == 503
+    assert translated.retryable is True
 
 
 def test_gemini_provider_requires_backend_key(monkeypatch):

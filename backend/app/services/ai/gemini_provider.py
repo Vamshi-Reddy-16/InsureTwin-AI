@@ -3,6 +3,8 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
+from pydantic import ValidationError
+
 from app.core.config import settings
 from app.schemas.extraction import PolicyExtraction
 from app.services.ai.extraction_prompts import SYSTEM_PROMPT, USER_PROMPT
@@ -26,11 +28,31 @@ class GeminiProvider:
         except Exception as exc:
             raise ExtractionProviderError("GEMINI_SDK_UNAVAILABLE", "The Google Gen AI SDK is not available.") from exc
 
+    @staticmethod
+    def _translate_provider_error(exc: Exception) -> ExtractionProviderError | None:
+        code = getattr(exc, "code", None)
+        status = str(getattr(exc, "status", "") or "").upper()
+        text = str(exc).lower()
+        if code in {401, 403} or any(term in text for term in ("api key", "unauthorized", "permission", "authentication")):
+            return ExtractionProviderError("GEMINI_AUTH_ERROR", "Gemini rejected the configured API key or permissions.", status_code=code)
+        if code == 404 or "not_found" in status or "no longer available" in text:
+            return ExtractionProviderError("GEMINI_MODEL_UNAVAILABLE", "The configured Gemini model is unavailable to this API project.", status_code=code)
+        if code == 429 or "quota" in text or "resource exhausted" in text:
+            return ExtractionProviderError("GEMINI_QUOTA_EXHAUSTED", "Gemini quota was exhausted.", status_code=code)
+        if code in {400, 422} or "invalid argument" in text or ("schema" in text and "invalid" in text):
+            return ExtractionProviderError("GEMINI_SCHEMA_ERROR", "Gemini rejected the structured extraction schema or request.", status_code=code)
+        if code in {408, 500, 502, 503, 504} or status in {"DEADLINE_EXCEEDED", "UNAVAILABLE", "INTERNAL"} or any(term in text for term in ("timeout", "tempor", "connection")):
+            return ExtractionProviderError("GEMINI_PROVIDER_UNAVAILABLE", "Gemini was temporarily unavailable or the request timed out.", retryable=True, status_code=code)
+        return None
+
     def extract(self, document_path: Path, page_text: list[str]) -> PolicyExtraction:
         from google.genai import types
         pdf_bytes = document_path.read_bytes()
         contents = [types.Part.from_bytes(data=pdf_bytes, mime_type="application/pdf"), USER_PROMPT]
-        config = types.GenerateContentConfig(temperature=0, response_mime_type="application/json", response_schema=PolicyExtraction.model_json_schema(), system_instruction=SYSTEM_PROMPT)
+        # google-genai handles Pydantic classes directly. Passing the raw
+        # Pydantic JSON schema leaves untyped Any fields and can trigger slow
+        # or rejected constrained-decoding requests on Gemini.
+        config = types.GenerateContentConfig(temperature=0, response_mime_type="application/json", response_schema=PolicyExtraction, system_instruction=SYSTEM_PROMPT)
         last_error: Exception | None = None
         for attempt in range(self.max_retries + 1):
             try:
@@ -38,65 +60,84 @@ class GeminiProvider:
                 text = getattr(response, "text", None)
                 if not text:
                     raise ExtractionProviderError("EMPTY_GEMINI_RESPONSE", "Gemini returned no structured extraction.", retryable=True)
-                return PolicyExtraction.model_validate_json(text)
+                try:
+                    return PolicyExtraction.model_validate_json(text)
+                except ValidationError as exc:
+                    raise ExtractionProviderError("GEMINI_INVALID_STRUCTURED_RESPONSE", "Gemini returned JSON that did not match the policy extraction schema.") from exc
             except ExtractionProviderError as exc:
                 last_error = exc
             except Exception as exc:
                 last_error = exc
-                message = str(exc).lower()
-                if any(term in message for term in ("api key", "unauthorized", "permission", "authentication")):
-                    raise ExtractionProviderError("GEMINI_AUTH_ERROR", "Gemini rejected the configured API key or permissions.") from exc
-                if "quota" in message or "resource exhausted" in message:
-                    raise ExtractionProviderError("GEMINI_QUOTA_EXHAUSTED", "Gemini quota was exhausted.") from exc
-                if not any(term in message for term in ("timeout", "tempor", "unavailable", "429", "503", "connection")):
+                translated = self._translate_provider_error(exc)
+                if translated is None:
                     raise ExtractionProviderError("GEMINI_REQUEST_FAILED", "Gemini extraction failed.") from exc
+                if not translated.retryable:
+                    raise translated from exc
+                last_error = translated
             if attempt < self.max_retries:
                 time.sleep(2 ** attempt)
+        if isinstance(last_error, ExtractionProviderError):
+            raise ExtractionProviderError(
+                last_error.code,
+                f"{last_error} Extraction stopped after bounded retries.",
+                retryable=True,
+                status_code=last_error.status_code,
+            ) from last_error
         raise ExtractionProviderError("GEMINI_RETRY_EXHAUSTED", "Gemini extraction failed after bounded retries.", retryable=True) from last_error
 
     def extract_structured(self, document_path: Path, system_instruction: str, user_prompt: str, response_model):
         """Run a consent-gated multimodal extraction and return only validated structured output."""
         from google.genai import types
         contents = [types.Part.from_bytes(data=document_path.read_bytes(), mime_type="application/pdf"), user_prompt]
-        schema = response_model.model_json_schema()
-        def clean(value):
-            if isinstance(value, dict):
-                value.pop("additionalProperties", None)
-                for child in value.values(): clean(child)
-            elif isinstance(value, list):
-                for child in value: clean(child)
-        clean(schema)
-        config = types.GenerateContentConfig(temperature=0, response_mime_type="application/json", response_schema=schema, system_instruction=system_instruction)
+        config = types.GenerateContentConfig(temperature=0, response_mime_type="application/json", response_schema=response_model, system_instruction=system_instruction)
         last_error: Exception | None = None
         for attempt in range(self.max_retries + 1):
             try:
                 response = self.client.models.generate_content(model=self.model_name, contents=contents, config=config)
                 text = getattr(response, "text", None)
                 if not text: raise ExtractionProviderError("EMPTY_GEMINI_RESPONSE", "Gemini returned no structured extraction.", retryable=True)
-                return response_model.model_validate_json(text)
+                try:
+                    return response_model.model_validate_json(text)
+                except ValidationError as exc:
+                    raise ExtractionProviderError("GEMINI_INVALID_STRUCTURED_RESPONSE", "Gemini returned JSON that did not match the requested schema.") from exc
             except ExtractionProviderError as exc:
                 last_error = exc
             except Exception as exc:
                 last_error = exc
-                message = str(exc).lower()
-                if any(term in message for term in ("api key", "unauthorized", "permission", "authentication")):
-                    raise ExtractionProviderError("GEMINI_AUTH_ERROR", "Gemini rejected the configured API key or permissions.") from exc
-                if "quota" in message or "resource exhausted" in message:
-                    raise ExtractionProviderError("GEMINI_QUOTA_EXHAUSTED", "Gemini quota was exhausted.") from exc
-                if not any(term in message for term in ("timeout", "tempor", "unavailable", "429", "503", "connection")):
+                translated = self._translate_provider_error(exc)
+                if translated is None:
                     raise ExtractionProviderError("GEMINI_REQUEST_FAILED", "Gemini extraction failed.") from exc
+                if not translated.retryable:
+                    raise translated from exc
+                last_error = translated
             if attempt < self.max_retries: time.sleep(2 ** attempt)
+        if isinstance(last_error, ExtractionProviderError):
+            raise ExtractionProviderError(
+                last_error.code,
+                f"{last_error} Extraction stopped after bounded retries.",
+                retryable=True,
+                status_code=last_error.status_code,
+            ) from last_error
         raise ExtractionProviderError("GEMINI_RETRY_EXHAUSTED", "Gemini extraction failed after bounded retries.", retryable=True) from last_error
 
     def check_model_available(self) -> bool:
         try:
-            self.client.models.get(model=self.model_name)
+            model = self.client.models.get(model=self.model_name)
+            if getattr(model, "supported_actions", None) and "generateContent" not in model.supported_actions:
+                raise ExtractionProviderError("GEMINI_MODEL_UNAVAILABLE", "The configured Gemini model does not support content generation.")
+            # models.get can succeed for models that are listed but no longer
+            # usable by the API project. A tiny generation probe verifies the
+            # actual operation used by extraction.
+            from google.genai import types
+            response = self.client.models.generate_content(model=self.model_name, contents="Reply with exactly OK.", config=types.GenerateContentConfig(temperature=0, max_output_tokens=16))
+            if not getattr(response, "text", None):
+                raise ExtractionProviderError("GEMINI_MODEL_UNAVAILABLE", "The configured Gemini model returned no probe response.")
             return True
+        except ExtractionProviderError:
+            raise
         except Exception as exc:
-            message = str(exc).lower()
-            if any(term in message for term in ("api key", "unauthorized", "permission", "authentication")):
-                raise ExtractionProviderError("GEMINI_AUTH_ERROR", "Gemini rejected the configured API key or permissions.") from exc
-            if "quota" in message or "resource exhausted" in message:
-                raise ExtractionProviderError("GEMINI_QUOTA_EXHAUSTED", "Gemini quota was exhausted.") from exc
+            translated = self._translate_provider_error(exc)
+            if translated:
+                raise translated from exc
             raise ExtractionProviderError("GEMINI_MODEL_UNAVAILABLE", "The configured Gemini model is unavailable to this API project.") from exc
 

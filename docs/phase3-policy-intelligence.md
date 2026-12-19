@@ -23,7 +23,7 @@ Set these backend environment variables:
 
 ```bash
 export GEMINI_API_KEY="..."
-export GEMINI_MODEL="gemini-2.5-flash"
+export GEMINI_MODEL="gemini-3.5-flash-lite"
 export GEMINI_TIMEOUT_SECONDS=90
 export GEMINI_MAX_RETRIES=2
 ```
