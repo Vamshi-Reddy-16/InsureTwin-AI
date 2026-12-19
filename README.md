@@ -1,5 +1,7 @@
 # InsureTwin AI
 
+[![CI](https://github.com/Vamshi-Reddy-16/InsureTwin-AI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Vamshi-Reddy-16/InsureTwin-AI/actions/workflows/ci.yml)
+
 **Clarity Before Care.** An agentic insurance digital twin for predictive healthcare expense simulation and evidence-based claim auditing.
 
 InsureTwin AI turns complex policy language into inspectable financial rules, then reconciles reviewed hospital bills and settlement letters against an authoritative deterministic engine. It is a premium portfolio/research prototype built around evidence, uncertainty and neutral financial explanations.

@@ -5,9 +5,19 @@ on:
   pull_request:
 permissions:
   contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # CI deliberately runs only offline fixtures. No Gemini credential is used.
+  PYTHONUNBUFFERED: '1'
+
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,14 +47,18 @@ jobs:
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci
-      - name: Type check and tests
+      - name: Lint and TypeScript type check
         working-directory: frontend
-        run: npm run lint && npm test -- --run
+        run: npm run lint
+      - name: Frontend tests
+        working-directory: frontend
+        run: npm test -- --run
       - name: Production build
         working-directory: frontend
         run: npm run build
   secret-scan:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
