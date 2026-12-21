@@ -46,30 +46,31 @@ Phase 3 adds local PDF validation/storage, SHA-256 duplicate detection, bounded 
 
 Illustrative patient-expense difference: ₹74,000. These are fictional estimates, not guaranteed outcomes.
 
-## Local development (macOS)
+## Local development
 
-Requirements: Node `v24.20.0`, npm `11.19.0`, and the existing Conda environment at `/opt/anaconda3/envs/insuretwin` with Python `3.12.16`.
+Requirements: Python 3.12, Node.js 22 (the CI baseline) or the existing macOS Node.js 24 toolchain, and npm. Clone the repository and run commands from its root. Use your existing Python 3.12 environment; on the original macOS setup, activate the `insuretwin` Conda environment first.
+
+**Terminal 1 — backend**
 
 ```bash
-cd /Users/kothavamshidharreddy/Projects/InsureTwin-AI
-python_bin=/opt/anaconda3/envs/insuretwin/bin/python
-
 cd backend
-$python_bin -m pip install -r requirements.txt
-$python_bin -m uvicorn app.main:app --reload --port 8000
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --reload --port 8000
+```
 
-# another terminal
+**Terminal 2 — frontend (from the repository root)**
+
+```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
 Frontend: http://localhost:5173 · API docs: http://localhost:8000/docs · Health: http://localhost:8000/api/health
 
-One-command alternatives: `./scripts/setup.sh`, `./scripts/run-all-tests.sh`,
-`make evaluate`, and `make health`. Docker Compose is available through
-`docker compose up --build` when Docker is installed; see
-[docs/deployment.md](docs/deployment.md).
+The synthetic demo and offline evaluation do not require Gemini credentials. Live extraction is optional and requires backend-only configuration and explicit consent. Do not commit `.env` files or real policy documents.
+
+For the original macOS environment, the helper scripts and Makefile use the existing Conda interpreter by default. `./scripts/setup.sh` also accepts an `INSURETWIN_PYTHON` override. Docker Compose is available through `docker compose up --build` when Docker is installed; container execution remains unverified on the original host. See [docs/deployment.md](docs/deployment.md).
 
 Phase 2 endpoints: `POST /api/v1/policies/validate`, `POST /api/v1/simulations/calculate`, `POST /api/v1/simulations/compare`, `POST /api/v1/simulations/sensitivity`, `GET /api/v1/engine/capabilities`.
 
@@ -81,10 +82,14 @@ Phase 5C completes the local claim workspace with persisted policy selection, ed
 
 ## Verification
 
+Run each block from the repository root with the Python 3.12 environment active. These commands mirror the core offline CI checks:
+
 ```bash
-cd frontend && npm run lint && npm test && npm run build
-cd ../backend && /opt/anaconda3/envs/insuretwin/bin/python -m pytest
+(cd backend && python -m pytest -q && python -m evaluation.runner)
+(cd frontend && npm run lint && npm test -- --run && npm run build)
 ```
+
+See [CI workflow](.github/workflows/ci.yml) for dependency auditing and credential scanning.
 
 ## Roadmap
 
@@ -122,7 +127,7 @@ Run the reproducible offline evaluation suite with:
 
 ```bash
 cd backend
-/opt/anaconda3/envs/insuretwin/bin/python -m evaluation.runner
+python -m evaluation.runner
 ```
 
 The Research & Evaluation workspace reads the saved results. The offline suite
